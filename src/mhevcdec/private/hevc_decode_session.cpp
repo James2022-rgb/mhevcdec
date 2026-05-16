@@ -71,16 +71,9 @@ std::unique_ptr<HevcDecodeSession> HevcDecodeSession::Create(
   // references; HEVC `_N` types are only "non-reference for higher
   // sub-layers" and CAN still be referenced within their own
   // sub-layer, so dropping them is unsafe).
-  // No kSampled usage: the DPB is never sampled directly. Consumers
-  // CopyTextureToTexture its planes into separate display textures
-  // (which DO carry kSampled). With kSampled here, Vulkan validation
-  // layers treat the DPB as a candidate for sampled-image bindings
-  // and trigger spurious VUID-vkCmdDraw-None-09600 errors when other
-  // graphics CLs are submitted while a DPB layer is in
-  // VK_IMAGE_LAYOUT_VIDEO_DECODE_DPB_KHR.
   session->dpb_texture_handle_ = device->CreateTexture(
     mnexus::TextureDesc {
-      .usage = mnexus::TextureUsageFlagBits::kVideoDecodeDst | mnexus::TextureUsageFlagBits::kVideoDecodeDpb | mnexus::TextureUsageFlagBits::kTransferSrc,
+      .usage = mnexus::TextureUsageFlagBits::kVideoDecodeDst | mnexus::TextureUsageFlagBits::kVideoDecodeDpb | mnexus::TextureUsageFlagBits::kSampled | mnexus::TextureUsageFlagBits::kTransferSrc,
       .format = caps.picture_format,
       .dimension = mnexus::TextureDimension::k2DArray,
       .width  = session->frame_width_,
