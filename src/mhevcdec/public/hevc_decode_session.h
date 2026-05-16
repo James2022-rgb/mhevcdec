@@ -144,7 +144,15 @@ private:
   uint8_t  bit_depth_                = 8;     // 8 (Main) or 10 (Main10)
   uint64_t bitstream_size_alignment_ = 1;
 
-  static constexpr uint32_t                    kBitstreamRingSize = 4;
+  // Bigger ring = more in-flight decodes before host has to wait for
+  // the GPU to free up a slot. Catch-up bursts (B-frame intermediate
+  // refs, post-seek IRAP catch-up) hammer this on a tight ring; 4
+  // wrapped often enough to add a visible host stall on top of the
+  // already-async decode submission. 8 slots x ~8 MB each = 64 MB
+  // worst case (typical Main10 4K AUs fit in well under 1 MB so the
+  // buffers are mostly empty space, but keep the per-slot ceiling
+  // generous so giant intra-coded I-frames don't ever overrun).
+  static constexpr uint32_t                    kBitstreamRingSize = 8;
   std::vector<mnexus::BufferHandle>            bitstream_ring_handles_;
   std::vector<mnexus::IntraQueueSubmissionId>  bitstream_ring_last_decode_id_;
   uint32_t                                     bitstream_ring_index_  = 0;
